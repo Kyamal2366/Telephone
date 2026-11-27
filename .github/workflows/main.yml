@@ -1,16 +1,38 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.9 }
-      - run: unzip IOSPhone_AndroidStudio_Project.zip -d proj
-      - run: cd proj && gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: IOSPhone-apk, path: proj/app/build/outputs/apk/debug/app-debug.apk }
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Unzip project
+        run: |
+          unzip -q IOSPhone_AndroidStudio_Project.zip -d proj
+          ls -la proj
+
+      - name: Build debug APK
+        run: |
+          TARGET_DIR="proj"
+          if [ ! -f "$TARGET_DIR/gradlew" ] && [ -d "$TARGET_DIR/IOSPhone_AndroidStudio_Project" ]; then
+            TARGET_DIR="$TARGET_DIR/IOSPhone_AndroidStudio_Project"
+          fi
+          cd "$TARGET_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IOSPhone-apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          
